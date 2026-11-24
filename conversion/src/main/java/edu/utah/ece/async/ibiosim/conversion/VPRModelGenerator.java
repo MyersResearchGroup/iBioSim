@@ -45,6 +45,7 @@ public class VPRModelGenerator {
 	/**
 	 * Perform VPR model generation. 
 	 * @param selectedRepo - The specified synbiohub repository the user wants VPR model generator to connect to. 
+	 * @param token - SynBioHub token
 	 * @param generatedModel - The file to generate the model from.
 	 * @param rootModuleID - Name of the top level genetic circuit to be constructed by VPR.
 	 * 
@@ -55,7 +56,7 @@ public class VPRModelGenerator {
 	 * @throws VPRException - Unable to perform VPR Model Generation on the given SBOLDocument.
 	 * @throws VPRTripleStoreException - Unable to perform VPR Model Generation on the given SBOLDocument.
 	 */
-	public static SBOLDocument generateModel(String selectedRepo, SBOLDocument generatedModel, String rootModuleID) throws SBOLValidationException, IOException, SBOLConversionException, VPRException, VPRTripleStoreException
+	public static SBOLDocument generateModel(String selectedRepo, String token, SBOLDocument generatedModel, String rootModuleID) throws SBOLValidationException, IOException, SBOLConversionException, VPRException, VPRTripleStoreException
 	{ 
 		// TODO: perhaps should remove selectedRepo, but instead compare URIs to all registries in the 
 		// list of registries, then for each repo/collection found in the list of CDs, make a separate call
@@ -80,11 +81,11 @@ public class VPRModelGenerator {
 		
 		if(!rootModuleID.isEmpty() && rootModuleID != null)
 		{
-			interactionAdder = new SBOLInteractionAdder_GeneCentric(URI.create(endpoint), rootModuleID, params);
+			interactionAdder = new SBOLInteractionAdder_GeneCentric(URI.create(endpoint), token, rootModuleID, params);
 		}
 		else
 		{
-			interactionAdder = new SBOLInteractionAdder_GeneCentric(URI.create(endpoint), "TopModule", params);
+			interactionAdder = new SBOLInteractionAdder_GeneCentric(URI.create(endpoint), token, "TopModule", params);
 		}
 		interactionAdder.addInteractions(generatedModel);
 		return generatedModel;
@@ -100,6 +101,7 @@ public class VPRModelGenerator {
 		boolean noOutput = false; //-no
 		String outputFileName = ""; //-o
 		String sbolURIPre = ""; //-u
+		String token = "";
 		
 		int index = 0;
 
@@ -131,6 +133,13 @@ public class VPRModelGenerator {
 					usage();
 				}
 				sbolURIPre = args[++index];
+				break;
+			case "-t":
+				if(index+1 >= args.length || (!args[index+1].isEmpty() && args[index+1].charAt(0)=='-'))
+				{
+					usage();
+				}
+				token = args[++index];
 				break;
 			case "-circuitId":
 				if(index+1 >= args.length || (!args[index+1].isEmpty() && args[index+1].charAt(0)=='-'))
@@ -166,7 +175,7 @@ public class VPRModelGenerator {
 		try 
 		{
 			SBOLDocument inputSBOL = SBOLUtility.getSBOLUtility().loadSBOLFile(fullInputFileName, sbolURIPre);
-			SBOLDocument outputSBOL = generateModel(selectedRepo, inputSBOL, null);
+			SBOLDocument outputSBOL = generateModel(selectedRepo, token, inputSBOL, null);
 			if(!noOutput)
 			{
 				if(outputFileName.isEmpty())

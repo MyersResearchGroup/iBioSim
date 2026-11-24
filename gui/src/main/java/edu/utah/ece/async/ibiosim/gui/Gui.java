@@ -55,6 +55,11 @@ import java.lang.reflect.InvocationTargetException;
 import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URLEncoder;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -80,6 +85,7 @@ import javax.swing.JMenuBar;
 import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPasswordField;
 import javax.swing.JPopupMenu;
 import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
@@ -6061,14 +6067,14 @@ public class Gui implements BioObserver, MouseListener, ActionListener, MouseMot
 					
 				}
 				
-				String selectedRepo = getSelectedRepo();
-				if(selectedRepo == null)
+				RepoSelection repo = getSelectedRepo(true);
+				if(repo.url == null)
 				{
 					//user selected nothing. Stop performing VPR Model Generation
 					return;
 				}
 				
-				VPRModelGenerator.generateModel(selectedRepo, chosenDesign, circuitID);
+				VPRModelGenerator.generateModel(repo.url, repo.token, chosenDesign, circuitID);
 				//update SBOL library file with newly generated components that vpr model generator created.
 				generateSBMLFromSBOL(chosenDesign, filePath, CelloModel);
 				// TODO: should be using libSBOLj for this
@@ -6115,11 +6121,130 @@ public class Gui implements BioObserver, MouseListener, ActionListener, MouseMot
 		}
 	}
 	
+	private String loginToSynBioHub(
+	        String url,
+	        String email,
+	        String password) throws Exception
+	{
+	    HttpClient client = HttpClient.newHttpClient();
+
+	    String body =
+	        "email=" + URLEncoder.encode(email, StandardCharsets.UTF_8.name()) +
+	        "&password=" + URLEncoder.encode(password, StandardCharsets.UTF_8.name());
+
+	    HttpRequest request = HttpRequest.newBuilder()
+	        .uri(URI.create(url + "/login"))
+	        .header("Accept", "text/plain")
+	        .header("Content-Type", "application/x-www-form-urlencoded")
+	        .POST(HttpRequest.BodyPublishers.ofString(body))
+	        .build();
+
+	    HttpResponse<String> response =
+	        client.send(request, HttpResponse.BodyHandlers.ofString());
+
+	    if (response.statusCode() != 200) {
+	        throw new Exception(
+	            "HTTP " + response.statusCode() + ": " + response.body()
+	        );
+	    }
+
+	    return response.body().trim();
+	}	
+	
+	private class RepoSelection {
+	    String url;
+	    String token;
+
+	    RepoSelection(String url, String token) {
+	        this.url = url;
+	        this.token = token;
+	    }
+	}	
+	
+	private RepoSelection getSelectedRepo(boolean login)
+	{
+	    ArrayList<Registry> list = new ArrayList<Registry>();
+
+	    for (Registry r : Registries.get()) {
+	        if (!r.isPath()) {
+	            list.add(r);
+	        }
+	    }
+
+	    Object[] options = list.toArray();
+
+	    if (options.length == 0) {
+	        JOptionPane.showMessageDialog(
+	            mainPanel,
+	            "There are no instances of SynBioHub in the registries list."
+	        );
+	        return null;
+	    }
+
+	    Registry registry = (Registry) JOptionPane.showInputDialog(
+	        mainPanel,
+	        "Select the SynBioHub instance you want to use.",
+	        "Repositories",
+	        JOptionPane.QUESTION_MESSAGE,
+	        ResourceManager.getImageIcon("registry.png"),
+	        options,
+	        options[0]
+	    );
+
+	    if (registry == null) {
+	        return null;
+	    }
+
+	    String url = registry.getLocation();
+	    String token = null;
+
+	    if (login) {
+	        JTextField emailField = new JTextField();
+	        JPasswordField passwordField = new JPasswordField();
+
+	        JPanel panel = new JPanel(new GridLayout(0, 1));
+	        panel.add(new JLabel("Email / Username"));
+	        panel.add(emailField);
+	        panel.add(new JLabel("Password"));
+	        panel.add(passwordField);
+
+	        int result = JOptionPane.showConfirmDialog(
+	            mainPanel,
+	            panel,
+	            "SynBioHub Login",
+	            JOptionPane.OK_CANCEL_OPTION,
+	            JOptionPane.PLAIN_MESSAGE
+	        );
+
+	        if (result != JOptionPane.OK_OPTION) {
+	            return null;
+	        }
+
+	        try {
+	            token = loginToSynBioHub(
+	                url,
+	                emailField.getText(),
+	                new String(passwordField.getPassword())
+	            );
+	        } catch (Exception e) {
+	            JOptionPane.showMessageDialog(
+	                mainPanel,
+	                "SynBioHub login failed: " + e.getMessage(),
+	                "Login Error",
+	                JOptionPane.ERROR_MESSAGE
+	            );
+	            return null;
+	        }
+	    }
+
+	    return new RepoSelection(url, token);
+	}
 	
 	/**
 	 * Retrieve the URL of the selected synbiohub repository that the user has selected from the repository dialog.
 	 * @return the URL of the selected synbiohub repository 
 	 */
+	/*
 	private String getSelectedRepo()
 	{
 		ArrayList<Registry> list = new ArrayList<Registry>();
@@ -6148,6 +6273,7 @@ public class Gui implements BioObserver, MouseListener, ActionListener, MouseMot
 		}
 		return registry.getLocation();
 	}
+	*/
 
 	
 	/**

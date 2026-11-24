@@ -60,7 +60,7 @@ public class GateGeneration {
 				}
 				SBOLDocument tuDesign = sbolUtility.createSBOLDocument();
 				document.createRecursiveCopy(tuDesign, rootCD);
-				SBOLDocument enrichedTU = VPRModelGenerator.generateModel(SynBioHubRepository, tuDesign, getEnrichedMdId() + "_" + rootCD.getDisplayId());
+				SBOLDocument enrichedTU = VPRModelGenerator.generateModel(SynBioHubRepository, null, tuDesign, getEnrichedMdId() + "_" + rootCD.getDisplayId());
 				enrichedTU_list.add(enrichedTU);
 				System.out.println(counter++ + ": " + rootCD.getDisplayId());
 			}

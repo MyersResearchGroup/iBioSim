@@ -155,6 +155,7 @@ public class Converter {
 		String topLevelURIStr = ""; //-s
 		String version = null; //-v
 		String urlVPR = ""; //The specified synbiohub repository the user wants VPR model generator to connect to.
+		String token = "";
 		String environment ="";
 		String topModelId = null;
 
@@ -203,6 +204,13 @@ public class Converter {
 					usage();
 				}
 				topLevelURIStr = args[++index];
+				break;
+			case "-to":
+				if(index+1 >= args.length || args[index+1].equals("-"))
+				{
+					usage();
+				}
+				token = args[++index];
 				break;
 			case "-l":
 				if(index+1 >= args.length || args[index+1].equals("-"))
@@ -563,7 +571,7 @@ public class Converter {
 								SBOLDocument newSbolDoc = sbolDoc.createRecursiveCopy(top);
 
 								try {
-									newSbolDoc = VPRModelGenerator.generateModel(urlVPR, newSbolDoc, vpr_output);
+									newSbolDoc = VPRModelGenerator.generateModel(urlVPR, token, newSbolDoc, vpr_output);
 									//newSbolDoc.write("C:\\Users\\elros\\Desktop\\TestingConverter\\VPRoutput.xml");
 									//newSbolDoc = VPRModelGenerator.generateModel(urlVPR, newSbolDoc, "topModule");
 								} catch (VPRException e) {
@@ -592,7 +600,7 @@ public class Converter {
 						{
 							if (doVPR) {
 								try {
-									sbolDoc = VPRModelGenerator.generateModel(urlVPR, sbolDoc, vpr_output);
+									sbolDoc = VPRModelGenerator.generateModel(urlVPR, token, sbolDoc, vpr_output);
 									//sbolDoc.write("C:\\Users\\elros\\Desktop\\TestingConverter\\VPRoutput.xml");
 									//sbolDoc = VPRModelGenerator.generateModel(urlVPR, sbolDoc, "topModule");
 								} catch (VPRException e) {
